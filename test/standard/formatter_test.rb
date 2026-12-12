@@ -164,12 +164,15 @@ class Standard::FormatterTest < UnitTest
     MESSAGE
   end
 
-  def test_prints_todo_warning
-    @subject = Standard::Formatter.new(@io, todo_file: ".standard_todo.yml", todo_ignore_files: %w[file1.rb file2.rb])
+  def test_prints_todo_warning_to_stderr
+    options = Hash.new(true).merge(todo_file: ".standard_todo.yml", todo_ignore_files: %w[file1.rb file2.rb]).freeze
+    @subject = Standard::Formatter.new(@io, options)
 
-    @subject.started([@some_path])
+    stdout, stderr = capture_io { @subject.started([@some_path]) }
 
-    assert_equal <<~MESSAGE, @io.string
+    assert_empty @io.string
+    assert_empty stdout
+    assert_equal <<~MESSAGE, stderr
       WARNING: this project is being migrated to standard gradually via `.standard_todo.yml` and is ignoring these files:
         file1.rb
         file2.rb
@@ -179,9 +182,10 @@ class Standard::FormatterTest < UnitTest
   def test_no_ignored_files_in_todo_file_prints_no_todo_warning
     @subject = Standard::Formatter.new(@io, todo_file: ".standard_todo.yml", todo_ignore_files: [])
 
-    @subject.started([@some_path])
+    _, stderr = capture_io { @subject.started([@some_path]) }
 
     assert_empty @io.string
+    assert_empty stderr
   end
 
   private

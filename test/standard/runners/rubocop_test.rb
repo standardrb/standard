@@ -88,6 +88,27 @@ class Standard::Runners::RubocopTest < UnitTest
     assert_equal EXPECTED_REPORT, fake_err.string
   end
 
+  def test_migration_warning_prints_once_per_call_with_reused_config
+    config = create_config(
+      formatters: [["Standard::Formatter"], ["Standard::Formatter"]],
+      todo_file: ".standard_todo.yml",
+      todo_ignore_files: %w[file1.rb file2.rb]
+    )
+    config.rubocop_options.freeze
+
+    2.times do
+      stdout, stderr, exit_code = do_with_fake_io { @subject.call(config) }
+
+      assert_equal 0, exit_code
+      assert_empty stdout.string
+      assert_equal <<~MSG, stderr.string
+        WARNING: this project is being migrated to standard gradually via `.standard_todo.yml` and is ignoring these files:
+          file1.rb
+          file2.rb
+      MSG
+    end
+  end
+
   private
 
   def create_config(options = {}, path = "test/fixture/runner/agreeable.rb")

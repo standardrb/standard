@@ -70,13 +70,18 @@ module Standard
       todo_ignore_files = options[:todo_ignore_files]
       return unless todo_ignore_files&.any?
 
-      output.print <<~HEADER
+      warning_state = options.instance_variable_get(:@standard_todo_warning_state)
+      return if warning_state && warning_state[:printed]
+
+      $stderr.print <<~HEADER
         WARNING: this project is being migrated to standard gradually via `#{todo_file}` and is ignoring these files:
       HEADER
 
       todo_ignore_files.each do |f|
-        output.printf("  %s\n", f)
+        $stderr.printf("  %s\n", f)
       end
+
+      warning_state[:printed] = true if warning_state
     end
 
     def print_todo_congratulations

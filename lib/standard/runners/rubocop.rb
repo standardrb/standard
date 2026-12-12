@@ -4,9 +4,12 @@ module Standard
   module Runners
     class Rubocop
       def call(config)
+        options = config.rubocop_options.dup
+        # RuboCop shares this hash with the formatters and uses its entries for caching.
+        options.instance_variable_set(:@standard_todo_warning_state, {printed: false})
         rubocop_runner = RuboCop::CLI::Command::ExecuteRunner.new(
           RuboCop::CLI::Environment.new(
-            without_parallelizing_in_stdin_mode(config.rubocop_options),
+            without_parallelizing_in_stdin_mode(options),
             config.rubocop_config_store,
             config.paths
           )
